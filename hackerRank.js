@@ -1,78 +1,6 @@
-// const puppeteer = require("puppeteer");
-// let { email, password } = require('./secrets');
-
-// let cTab;
-// let broswerOpenPromises = puppeteer.launch({
-//     headless: false,
-//     defaultViewport:null,
-//     args: ["--start-maximized"],
-// });
-
-// broswerOpenPromises //fulfill
-//     .then(function(browser){
-//         console.log("open browser");
-//         // console.log(browser);
-//         //An array of all open pages inside the browser.
-//         let alltabsPromises = browser.pages();
-//         return alltabsPromises;
-// })
-// .then(function(alltabsArr){
-//     cTab = alltabsArr[0];
-//     console.log("new Tab");
-//     //URL to navigate pages to 
-//     let visitingLoginPagePromises = cTab.goto("https://www.hackerrank.com/auth/login");
-//     return visitingLoginPagePromises;
-// })
-// .then(function(){
-//     console.log("Hackerrank login page opended");
-//     let emailWillBeTypedPromises = cTab.type("input[name='username']",email);
-//     return emailWillBeTypedPromises;
-// })
-// .then(function(){
-//     console.log("email is typed");
-//     let passwordWillBeTypedPromises = cTab.type("input[name='password']",password);
-//     return passwordWillBeTypedPromises;
-// })
-// .then(function(){
-//     console.log("password has been typed");
-//     let WillBeLoggedInPromises = cTab.click(".c-cUYkx.c-cUYkx-dshqME-variant-primary.c-cUYkx-fGHEql-isFullWidth-true.c-cUYkx-ABeol-size-large.hr-inline-flex.hr-justify-center.hr-align-center.hr-p-y-1");
-//     return WillBeLoggedInPromises;
-// })
-// .then(function(){
-//     console.log("logged into hackerrank successfully");
-//     //waitAndClick will wait for the seclector to load, and then click on the node
-//     let algorithmTabWillBeOpenedPromise = waitAndClick("//span[contains(text(), 'Algorithms')]");
-//     return algorithmTabWillBeOpenedPromise
-// })
-// .then(function(){
-//     console.log("algorithm pages is open");
-    
-// })
-// .catch(function(err){
-//     console.log(err);
-// });
-
-// function waitAndClick(algoBtn){
-//     let myPromise = new Promise(function(resolve,reject){
-//         let waitForSelectorPromise = cTab.waitForSelector(algoBtn);
-//         waitForSelectorPromise
-//             .then(function(){
-//                 let clickPromise = cTab.click(algoBtn);
-//                 return clickPromise;
-//             })
-//             .then(function(){
-//                 resolve();
-//             })
-//             .catch(function(err){
-//                 console.log(err);
-//             })
-//     });
-//     return myPromise;
-// }
-
 const puppeteer = require("puppeteer");
 let { email, password } = require("./secrets");
-
+let { answer } = require("./codes");
 let cTab;
 
 let browserOpenPromise = puppeteer.launch({
@@ -190,16 +118,25 @@ browserOpenPromise
     })
     .then(function(linkArr){
         console.log("link to all ques recived");
-        console.log(linkArr);
-    })
+        // console.log(linkArr);
+        //question solve karna h 
 
+        let questionWillBeSolvedPromise = questionSolver(linkArr[0],0);
+        for(let i=1;i<linkArr.length;i++){
+            questionWillBeSolvedPromise = questionWillBeSolvedPromise.then(function (){
+                return questionSolver(linkArr[i],i);
+            })
+        }
+        return questionWillBeSolvedPromise;
+    })
+    .then(function(){
+        console.log("question is solved");
+    })
     .catch(function (err) {
 
         console.log("ERROR:");
         console.log(err);
-
     });
-
 
 // --------------------------------------------------
 // Function to wait for an element containing text
@@ -255,3 +192,69 @@ function waitAndClick(text) {
 
     });
 }
+
+function questionSolver(url,indx){
+    return new Promise(function(resolve,reject){
+        let fullLink = `https://www.hackerrank.com${url}`;
+        let goToQuesPagePromise =cTab.goto(fullLink);
+        goToQuesPagePromise
+            .then(function (){
+                console.log("Question opened");
+                //tick the custom input box mark
+                let waitForCheckBoxAndClickPromise = waitAndClick(".checkbox-input");
+                return waitForCheckBoxAndClickPromise;                
+            })
+            .then(function(){
+                //select the box where the code will be typed
+                let waitForTextBoxPromise =cTab.waitForSelector("custominput");
+                return waitForTextBoxPromise;
+            })
+            .then(function(){
+                let codeWillBeTypedPromise = cTab.type("custominput",answer[indx]);
+                return codeWillBeTypedPromise;
+            })
+            .then(function(){
+                //control key is pressed promise
+                let controlPressPromise = cTab.keyboard.press("Control");
+                return controlPressPromise;
+            })
+            .then(function(){
+                let aKeyPressPromise = cTab.keyboard.press("a");
+                return aKeyPressPromise;
+            })
+            .then(function(){
+                let xKeyPressPromise = cTab.keyboard.press("x");
+                return xKeyPressPromise;
+            })
+            .then(function(){
+                //select the editor promise
+                let cursorOnEditorpromise = cTab.click(".monaco-editor.no-user-select.standalone");
+                return cursorOnEditorpromise;
+            })
+            .then(function(){
+                let aKeyPressPromise = cTab.keyboard.press("a");
+                return aKeyPressPromise;    
+            })
+            .then(function(){
+                let vKeyPressPromise = cTab.keyboard.press("v");
+                return vKeyPressPromise;    
+            })
+            .then(function(){
+                let runBottonClickedPromise = cTab.click(".hr-monaco__run-code");
+                return runBottonClickedPromise;
+            })
+            .then(function(){
+                let controlDownPromise = cTab.up("Control");
+                return controlDownPromise;
+            })
+            .then(function(){
+                console.log("code Run Successfully");
+                resolve();
+            })
+            .catch(function(err){
+                reject(err);
+            });
+    });
+}
+
+
